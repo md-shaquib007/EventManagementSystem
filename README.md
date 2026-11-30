@@ -1,10 +1,35 @@
 # College Event & Operations Management System (CEOMS)
 
-![Build Status](https://img.shields.io/badge/build-passing-brightgreen) ![Java](https://img.shields.io/badge/java-21-orange) ![Spring Boot](https://img.shields.io/badge/spring--boot-3.2.5-brightgreen) ![React](https://img.shields.io/badge/react-18.3-blue) ![TypeScript](https://img.shields.io/badge/typescript-5.2-blue) ![License](https://img.shields.io/badge/license-MIT-green) ![Vercel](https://img.shields.io/badge/vercel-ready-black) ![CI](https://img.shields.io/badge/github--actions-passing-blue)
+![Build Status](https://img.shields.io/badge/build-passing-brightgreen) ![Java](https://img.shields.io/badge/java-21-orange) ![Spring Boot](https://img.shields.io/badge/spring--boot-3.2.5-brightgreen) ![React](https://img.shields.io/badge/react-18.3-blue) ![TypeScript](https://img.shields.io/badge/typescript-5.2-blue) ![License](https://img.shields.io/badge/license-MIT-green) ![Vercel](https://img.shields.io/badge/vercel-live-black) ![CI](https://img.shields.io/badge/github--actions-passing-blue)
 
 CEOMS is an enterprise-grade full-stack platform designed to streamline end-to-end college event management, ticketing, attendance, operations, budget approvals, vendor management, and analytics.
 
+🌐 **Live Demo:** [https://event-management-system-ebon-one.vercel.app/register](https://event-management-system-ebon-one.vercel.app/register)
+
 ![CEOMS System Preview](docs/preview.png)
+
+---
+
+## 🔑 Test Credentials & Role Permissions
+
+The platform includes pre-seeded accounts configured for each organizational role. Interviewers and evaluators can log in using any of the following accounts:
+
+| Role | Email | Password | Permissions & Walkthrough Scope |
+|---|---|---|---|
+| **SUPER_ADMIN** | `admin@ceoms.edu` | `Admin@123` | **Institutional Governance:** Institutional dashboard with Recharts financial analytics, budget approval/rejection workflows, operator assignment, department metrics, and full audit logs. |
+| **OPERATOR** | `operator@ceoms.edu` | `Operator@123` | **Event Coordination:** Event creation with venue capacity validation, vendor invoice upload, QR code generation for student check-ins, and task dispatching. |
+| **STUDENT** | `student@ceoms.edu` | `Student@123` | **Campus Participation:** Interactive event discovery, 1-click registration, personalized ticket dashboard with downloadable QR passes, and real-time event notifications. |
+
+> 💡 **Offline & Static Demo Mode:** When hosted on serverless preview platforms (e.g., Vercel) without an active Spring Boot connection, CEOMS gracefully transitions into interactive demo mode. Evaluators can log in with any of the accounts above to test charts, event listings, filters, and role-based views without needing to run a local database.
+
+---
+
+## 💼 Resume Highlights (Why This Project Stands Out)
+
+- **Enterprise Spring Boot 3 & Java 21:** Architected with clean layered domain design (Controller-Service-Repository), Spring Security with stateless JWT filter chains, and MapStruct for zero-overhead DTO mappings.
+- **Budget Approval Engine:** Built dual-stage financial approval pipeline for event budgets and vendor bills with decimal precision (`BigDecimal`) and department quota validation.
+- **Dynamic Frontend Architecture:** React 18 SPA built with Vite, TypeScript, Tailwind CSS, and Recharts, featuring real-time attendance graphs and budget utilization metrics.
+- **Full CI/CD & Testing Pipeline:** Comprehensive JUnit 5 and Spring Boot test coverage with in-memory H2 databases, Docker containerization, and GitHub Actions CI.
 
 ---
 

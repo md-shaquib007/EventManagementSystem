@@ -30,7 +30,7 @@ public class DataSeeder {
     private final PasswordEncoder passwordEncoder;
 
     @Bean
-    @Profile("dev")
+    @Profile({"dev", "default"})
     CommandLineRunner seedData() {
         return args -> {
             if (roleRepository.count() > 0) {
@@ -84,7 +84,7 @@ public class DataSeeder {
                     .emailVerified(true)
                     .build());
 
-            Event event = eventRepository.save(Event.builder()
+            Event event1 = eventRepository.save(Event.builder()
                     .eventCode("EVT-DEMO001")
                     .title("Annual Tech Fest 2026")
                     .description("College annual technical festival with hackathons, workshops, and competitions.")
@@ -102,9 +102,57 @@ public class DataSeeder {
                     .build());
 
             budgetRepository.save(Budget.builder()
-                    .event(event)
+                    .event(event1)
                     .estimatedAmount(new BigDecimal("150000"))
                     .approvedAmount(new BigDecimal("150000"))
+                    .approved(true)
+                    .build());
+
+            Event event2 = eventRepository.save(Event.builder()
+                    .eventCode("EVT-DEMO002")
+                    .title("Inter-College Cultural Fiesta 2026")
+                    .description("Mega cultural celebration featuring battle of bands, dance, drama and fashion shows.")
+                    .category(cultural)
+                    .department(civil)
+                    .organizer(op)
+                    .facultyCoordinator("Dr. Williams")
+                    .studentCoordinator("Rahul Deshmukh")
+                    .venue(ground)
+                    .startDate(LocalDate.now().plusDays(45))
+                    .endDate(LocalDate.now().plusDays(47))
+                    .capacity(1500)
+                    .objectives("Celebrate artistic creativity and cultural diversity")
+                    .status(com.ceoms.entity.enums.EventStatus.APPROVED)
+                    .build());
+
+            budgetRepository.save(Budget.builder()
+                    .event(event2)
+                    .estimatedAmount(new BigDecimal("250000"))
+                    .approvedAmount(new BigDecimal("220000"))
+                    .approved(true)
+                    .build());
+
+            Event event3 = eventRepository.save(Event.builder()
+                    .eventCode("EVT-DEMO003")
+                    .title("Inter-Departmental Athletics & Football Meet")
+                    .description("Annual university athletics tournament, football league, and track events.")
+                    .category(sports)
+                    .department(mech)
+                    .organizer(op)
+                    .facultyCoordinator("Dr. Johnson")
+                    .studentCoordinator("Vikram Rathore")
+                    .venue(ground)
+                    .startDate(LocalDate.now().plusDays(60))
+                    .endDate(LocalDate.now().plusDays(63))
+                    .capacity(600)
+                    .objectives("Foster team spirit and athletic excellence")
+                    .status(com.ceoms.entity.enums.EventStatus.APPROVED)
+                    .build());
+
+            budgetRepository.save(Budget.builder()
+                    .event(event3)
+                    .estimatedAmount(new BigDecimal("80000"))
+                    .approvedAmount(new BigDecimal("80000"))
                     .approved(true)
                     .build());
 
