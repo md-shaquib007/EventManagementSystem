@@ -22,8 +22,12 @@ export default function LoginPage() {
       await login(data.email, data.password);
       toast.success('Welcome back!');
       navigate('/dashboard');
-    } catch {
-      toast.error('Invalid email or password');
+    } catch (err: any) {
+      if (err.code === 'ERR_NETWORK' || !err.response) {
+        toast.error('Cannot connect to backend server. Please verify backend is running.');
+      } else {
+        toast.error(err.response?.data?.message || 'Invalid email or password');
+      }
     } finally {
       setLoading(false);
     }
