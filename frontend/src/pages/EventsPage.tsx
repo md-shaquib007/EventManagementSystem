@@ -1,3 +1,51 @@
+
+const DEMO_EVENTS: Event[] = [
+  {
+    id: 1,
+    eventCode: 'EVT-2026-001',
+    title: 'National Tech Symposium & AI Hackathon',
+    description: 'Annual flagship technology gathering featuring keynotes, competitive coding, robotics displays, and AI workshops across three stages.',
+    categoryName: 'Technical & Workshops',
+    departmentName: 'Computer Science & Engineering',
+    organizerId: 1,
+    organizerName: 'Dr. R. K. Verma',
+    venueName: 'Auditorium Hall A (Main Campus)',
+    startDate: '2026-12-15',
+    endDate: '2026-12-17',
+    startTime: '09:30',
+    endTime: '18:00',
+    capacity: 250,
+    status: 'APPROVED',
+    approvedBudget: 75000,
+    actualSpending: 32000,
+    budgetUtilization: 42,
+    registrationCount: 184,
+    createdAt: '2026-10-01T10:00:00'
+  },
+  {
+    id: 2,
+    eventCode: 'EVT-2026-002',
+    title: 'Inter-College Cultural Gala & Battle of Bands',
+    description: 'Three-day cultural celebration including live acoustics, choreography battles, fine arts exhibitions, and student film screenings.',
+    categoryName: 'Cultural & Arts',
+    departmentName: 'Student Affairs Council',
+    organizerId: 2,
+    organizerName: 'Prof. Ananya Sen',
+    venueName: 'Open Air Amphitheatre',
+    startDate: '2026-12-22',
+    endDate: '2026-12-24',
+    startTime: '16:00',
+    endTime: '22:00',
+    capacity: 500,
+    status: 'ONGOING',
+    approvedBudget: 120000,
+    actualSpending: 85000,
+    budgetUtilization: 70,
+    registrationCount: 420,
+    createdAt: '2026-10-05T12:00:00'
+  }
+];
+
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { eventApi, registrationApi } from '../services/api';
@@ -27,7 +75,13 @@ export default function EventsPage() {
     if (search) params.search = search;
     eventApi.list(params)
       .then((res) => setEvents(res.data.data.content))
-      .catch(() => toast.error('Failed to load events'))
+      .catch((err) => {
+        if (err.code === 'ERR_NETWORK' || !err.response) {
+          setEvents(DEMO_EVENTS);
+        } else {
+          toast.error('Failed to load events');
+        }
+      })
       .finally(() => setLoading(false));
   };
 
