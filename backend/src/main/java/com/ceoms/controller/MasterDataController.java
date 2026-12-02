@@ -7,6 +7,7 @@ import com.ceoms.exception.ResourceNotFoundException;
 import com.ceoms.repository.EventCategoryRepository;
 import com.ceoms.repository.VenueRepository;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +31,7 @@ public class MasterDataController {
 
     @PostMapping("/categories")
     @PreAuthorize("hasRole('SUPER_ADMIN')")
-    public ApiResponse<EventCategory> createCategory(@RequestBody NameRequest request) {
+    public ApiResponse<EventCategory> createCategory(@Valid @RequestBody NameRequest request) {
         EventCategory cat = EventCategory.builder().name(request.getName()).description(request.getDescription()).build();
         return ApiResponse.success(categoryRepository.save(cat));
     }
@@ -42,7 +43,7 @@ public class MasterDataController {
 
     @PostMapping("/venues")
     @PreAuthorize("hasRole('SUPER_ADMIN')")
-    public ApiResponse<Venue> createVenue(@RequestBody VenueRequest request) {
+    public ApiResponse<Venue> createVenue(@Valid @RequestBody VenueRequest request) {
         Venue venue = Venue.builder()
                 .name(request.getName())
                 .capacity(request.getCapacity())

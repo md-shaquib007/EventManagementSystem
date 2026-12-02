@@ -21,79 +21,86 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const getDemoData = (): DashboardData => {
+      if (isAdmin) {
+        return {
+          totalEvents: 18,
+          activeEvents: 4,
+          upcomingEvents: 7,
+          completedEvents: 7,
+          operators: 8,
+          departments: 6,
+          totalBudget: 480000,
+          totalExpenses: 285000,
+          pendingBills: 3,
+          pendingApprovals: 2,
+          monthlyEvents: [
+            { month: 1, count: 2 },
+            { month: 2, count: 4 },
+            { month: 3, count: 3 },
+            { month: 4, count: 5 },
+            { month: 5, count: 4 }
+          ],
+          expenseTrends: [
+            { category: 'Catering', amount: 95000 },
+            { category: 'AV & Sound', amount: 65000 },
+            { category: 'Stage & Decor', amount: 75000 },
+            { category: 'Prizes & Trophies', amount: 50000 }
+          ],
+          attendanceAnalysis: [
+            { month: 1, count: 240 },
+            { month: 2, count: 520 },
+            { month: 3, count: 410 },
+            { month: 4, count: 680 }
+          ],
+          departmentPerformance: [
+            { department: 'Computer Science', events: 6 },
+            { department: 'Electronics', events: 5 },
+            { department: 'Mechanical', events: 4 },
+            { department: 'Civil', events: 3 }
+          ]
+        };
+      }
+      if (isOperator) {
+        return {
+          assignedEvents: 5,
+          todaysEvents: 1,
+          pendingTasks: 4,
+          registrations: 342,
+          totalExpenses: 78000,
+          uploadedBills: 6,
+          monthlyEvents: [
+            { month: 1, count: 1 },
+            { month: 2, count: 2 },
+            { month: 3, count: 2 }
+          ],
+          expenseTrends: [
+            { category: 'Logistics', amount: 32000 },
+            { category: 'Catering', amount: 28000 },
+            { category: 'Printing', amount: 18000 }
+          ]
+        };
+      }
+      return {
+        registeredEvents: 3,
+        upcomingEvents: 2,
+        certificates: 1,
+        notifications: 4
+      };
+    };
+
+    if (localStorage.getItem('accessToken') === 'mock-demo-token') {
+      setData(getDemoData());
+      setLoading(false);
+      return;
+    }
+
     const fetch = isAdmin ? dashboardApi.admin
       : isOperator ? dashboardApi.operator
       : dashboardApi.student;
     fetch()
       .then((res) => setData(res.data.data))
-      .catch((err) => {
-        console.warn('Backend unavailable, falling back to rich demo dashboard data:', err);
-        if (isAdmin) {
-          setData({
-            totalEvents: 18,
-            activeEvents: 4,
-            upcomingEvents: 7,
-            completedEvents: 7,
-            operators: 8,
-            departments: 6,
-            totalBudget: 480000,
-            totalExpenses: 285000,
-            pendingBills: 3,
-            pendingApprovals: 2,
-            monthlyEvents: [
-              { month: 1, count: 2 },
-              { month: 2, count: 4 },
-              { month: 3, count: 3 },
-              { month: 4, count: 5 },
-              { month: 5, count: 4 }
-            ],
-            expenseTrends: [
-              { category: 'Catering', amount: 95000 },
-              { category: 'AV & Sound', amount: 65000 },
-              { category: 'Stage & Decor', amount: 75000 },
-              { category: 'Prizes & Trophies', amount: 50000 }
-            ],
-            attendanceAnalysis: [
-              { month: 1, count: 240 },
-              { month: 2, count: 520 },
-              { month: 3, count: 410 },
-              { month: 4, count: 680 }
-            ],
-            departmentPerformance: [
-              { department: 'Computer Science', events: 6 },
-              { department: 'Electronics', events: 5 },
-              { department: 'Mechanical', events: 4 },
-              { department: 'Civil', events: 3 }
-            ]
-          });
-        } else if (isOperator) {
-          setData({
-            assignedEvents: 5,
-            todaysEvents: 1,
-            pendingTasks: 4,
-            registrations: 342,
-            totalExpenses: 78000,
-            uploadedBills: 6,
-            monthlyEvents: [
-              { month: 1, count: 1 },
-              { month: 2, count: 2 },
-              { month: 3, count: 2 }
-            ],
-            expenseTrends: [
-              { category: 'Logistics', amount: 32000 },
-              { category: 'Catering', amount: 28000 },
-              { category: 'Printing', amount: 18000 }
-            ]
-          });
-        } else {
-          setData({
-            registeredEvents: 3,
-            upcomingEvents: 2,
-            certificates: 1,
-            notifications: 4
-          });
-        }
-      })
+      .catch(() => setData(getDemoData()))
       .finally(() => setLoading(false));
   }, [isAdmin, isOperator, isStudent]);
 

@@ -5,6 +5,7 @@ import com.ceoms.entity.*;
 import com.ceoms.entity.enums.ApprovalStatus;
 import com.ceoms.entity.enums.ExpenseCategory;
 import com.ceoms.entity.enums.NotificationType;
+import com.ceoms.exception.BadRequestException;
 import com.ceoms.exception.ResourceNotFoundException;
 import com.ceoms.notification.NotificationService;
 import com.ceoms.repository.*;
@@ -36,6 +37,12 @@ public class ExpenseBillService {
 
     @Transactional
     public Expense createExpense(ExpenseRequest req) {
+        if (req == null || req.getEventId() == null || req.getAmount() == null || req.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BadRequestException("Valid eventId and positive expense amount are required");
+        }
+        if (req.getCategory() == null) {
+            throw new BadRequestException("Expense category is required");
+        }
         Event event = eventRepository.findById(req.getEventId())
                 .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
         User user = securityUtils.getCurrentUser();

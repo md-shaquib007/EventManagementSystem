@@ -86,6 +86,10 @@ public class AuthService {
             throw new UnauthorizedException("Refresh token expired");
         }
         User user = refreshToken.getUser();
+        if (!Boolean.TRUE.equals(user.getActive())) {
+            refreshTokenRepository.delete(refreshToken);
+            throw new UnauthorizedException("Account is deactivated");
+        }
         return buildAuthResponse(user);
     }
 

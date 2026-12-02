@@ -1,12 +1,22 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { eventApi, masterApi } from '../services/api';
-import type { Department, EventCategory, Venue } from '../types';
+import { useAuth } from '../context/AuthContext';
+import type { Department, Event, EventCategory, Venue } from '../types';
+import {
+  INITIAL_DEMO_CATEGORIES,
+  INITIAL_DEMO_DEPARTMENTS,
+  INITIAL_DEMO_VENUES,
+  getDemoEvents,
+  isOfflineFallbackError,
+  saveDemoEvents,
+} from '../utils/demoStore';
 import { ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export default function CreateEventPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [submitting, setSubmitting] = useState(false);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [categories, setCategories] = useState<EventCategory[]>([]);
@@ -31,9 +41,15 @@ export default function CreateEventPage() {
   });
 
   useEffect(() => {
-    masterApi.departments().then((res) => setDepartments(res.data.data)).catch(() => {});
-    masterApi.categories().then((res) => setCategories(res.data.data)).catch(() => {});
-    masterApi.venues().then((res) => setVenues(res.data.data)).catch(() => {});
+    if (localStorage.getItem('accessToken') === 'mock-demo-token') {
+      setDepartments(INITIAL_DEMO_DEPARTMENTS);
+      setCategories(INITIAL_DEMO_CATEGORIES);
+      setVenues(INITIAL_DEMO_VENUES);
+      return;
+    }
+    masterApi.departments().then((res) => setDepartments(res.data.data)).catch(() => setDepartments(INITIAL_DEMO_DEPARTMENTS));
+    masterApi.categories().then((res) => setCategories(res.data.data)).catch(() => setCategories(INITIAL_DEMO_CATEGORIES));
+    masterApi.venues().then((res) => setVenues(res.data.data)).catch(() => setVenues(INITIAL_DEMO_VENUES));
   }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -56,8 +72,58 @@ export default function CreateEventPage() {
       toast.error('End date cannot be earlier than start date');
       return;
     }
+    const parsedCapacity = Number(formData.capacity);
+    if (!Number.isFinite(parsedCapacity) || parsedCapacity < 1) {
+      toast.error('Capacity must be at least 1');
+      return;
+    }
+
+    const createDemoEvent = () => {
+      const existing = getDemoEvents();
+      const cat = categories.find((c) => c.id === Number(formData.categoryId));
+      const dept = departments.find((d) => d.id === Number(formData.departmentId));
+      const ven = venues.find((v) => v.id === Number(formData.venueId));
+      const nextId = existing.reduce((max, item) => Math.max(max, item.id), 0) + 1;
+      const newEvent: Event = {
+        id: nextId,
+        eventCode: `EVT-DEMO00${nextId}`,
+        title: formData.title.trim(),
+        description: formData.description.trim() || 'Campus event proposal submitted via CEOMS.',
+        categoryId: cat?.id,
+        categoryName: cat?.name || 'Technical',
+        departmentId: dept?.id,
+        departmentName: dept?.name || 'Computer Science',
+        organizerId: user?.id || 2,
+        organizerName: user?.fullName || 'Event Operator',
+        facultyCoordinator: formData.facultyCoordinator.trim(),
+        studentCoordinator: formData.studentCoordinator.trim(),
+        venueId: ven?.id,
+        venueName: ven?.name || 'Main Auditorium',
+        startDate: formData.startDate,
+        endDate: formData.endDate || formData.startDate,
+        startTime: formData.startTime,
+        endTime: formData.endTime,
+        capacity: parsedCapacity,
+        status: 'SUBMITTED',
+        estimatedBudget: Math.max(0, Number(formData.estimatedBudget) || 0),
+        approvedBudget: Math.max(0, Number(formData.estimatedBudget) || 0),
+        actualSpending: 0,
+        budgetUtilization: 0,
+        registrationCount: 0,
+        createdAt: new Date().toISOString(),
+      };
+      saveDemoEvents([newEvent, ...existing]);
+      toast.success('Event proposal created in demo mode!');
+      navigate('/events');
+    };
 
     setSubmitting(true);
+    if (localStorage.getItem('accessToken') === 'mock-demo-token') {
+      createDemoEvent();
+      setSubmitting(false);
+      return;
+    }
+
     try {
       const payload: Record<string, unknown> = {
         title: formData.title.trim(),
@@ -69,8 +135,8 @@ export default function CreateEventPage() {
         endDate: formData.endDate || formData.startDate,
         startTime: formData.startTime,
         endTime: formData.endTime,
-        capacity: Number(formData.capacity) || 50,
-        estimatedBudget: Number(formData.estimatedBudget) || 0,
+        capacity: parsedCapacity,
+        estimatedBudget: Math.max(0, Number(formData.estimatedBudget) || 0),
         objectives: formData.objectives.trim(),
         requirements: formData.requirements.trim(),
         facultyCoordinator: formData.facultyCoordinator.trim(),
@@ -81,8 +147,12 @@ export default function CreateEventPage() {
       toast.success('Event proposal created successfully!');
       navigate('/events');
     } catch (err: any) {
-      const msg = err.response?.data?.message || 'Failed to create event. Please check for scheduling conflicts.';
-      toast.error(msg);
+      if (isOfflineFallbackError(err)) {
+        createDemoEvent();
+      } else {
+        const msg = err.response?.data?.message || 'Failed to create event. Please check for scheduling conflicts.';
+        toast.error(msg);
+      }
     } finally {
       setSubmitting(false);
     }

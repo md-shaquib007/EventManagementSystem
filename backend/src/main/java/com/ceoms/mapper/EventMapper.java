@@ -2,6 +2,7 @@ package com.ceoms.mapper;
 
 import com.ceoms.dto.response.EventResponse;
 import com.ceoms.entity.Event;
+import com.ceoms.entity.enums.RegistrationStatus;
 import com.ceoms.repository.RegistrationRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -64,7 +65,7 @@ public class EventMapper {
                 .actualSpending(actual)
                 .remainingBudget(remaining)
                 .budgetUtilization(utilization)
-                .registrationCount(registrationRepository.countByEventId(event.getId()))
+                .registrationCount(registrationRepository.countByEventIdAndStatus(event.getId(), RegistrationStatus.REGISTERED))
                 .createdAt(event.getCreatedAt())
                 .updatedAt(event.getUpdatedAt())
                 .build();

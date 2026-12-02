@@ -33,6 +33,9 @@ public class FileStorageService {
     }
 
     public String storeFile(MultipartFile file, String subDir) {
+        if (file == null || file.isEmpty()) {
+            throw new BadRequestException("Uploaded file must not be empty");
+        }
         String cleanSubDir = StringUtils.cleanPath(subDir != null ? subDir : "");
         Path targetDir = uploadDir.resolve(cleanSubDir).normalize();
         if (!targetDir.startsWith(this.uploadDir)) {
@@ -43,6 +46,9 @@ public class FileStorageService {
         String extension = "";
         int dotIndex = originalName.lastIndexOf('.');
         if (dotIndex > 0) extension = originalName.substring(dotIndex).toLowerCase();
+        if (!java.util.Set.of(".jpg", ".jpeg", ".png", ".webp", ".gif", ".pdf").contains(extension)) {
+            throw new BadRequestException("Unsupported file type. Allowed: jpg, jpeg, png, webp, gif, pdf");
+        }
         String fileName = UUID.randomUUID() + extension;
 
         try {

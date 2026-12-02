@@ -14,6 +14,10 @@ public final class EventSpecification {
         return (root, query, cb) -> status == null ? null : cb.equal(root.get("status"), status);
     }
 
+    public static Specification<Event> hasPublicStatus() {
+        return (root, query, cb) -> root.get("status").in(EventStatus.APPROVED, EventStatus.ONGOING, EventStatus.COMPLETED);
+    }
+
     public static Specification<Event> hasDepartment(Long departmentId) {
         return (root, query, cb) -> departmentId == null ? null : cb.equal(root.get("department").get("id"), departmentId);
     }

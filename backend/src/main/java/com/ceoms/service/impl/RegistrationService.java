@@ -2,6 +2,7 @@ package com.ceoms.service.impl;
 
 import com.ceoms.audit.AuditService;
 import com.ceoms.entity.*;
+import com.ceoms.entity.enums.EventStatus;
 import com.ceoms.entity.enums.NotificationType;
 import com.ceoms.entity.enums.RegistrationStatus;
 import com.ceoms.exception.BadRequestException;
@@ -32,6 +33,9 @@ public class RegistrationService {
         User user = securityUtils.getCurrentUser();
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
+        if (event.getDeletedAt() != null || (event.getStatus() != EventStatus.APPROVED && event.getStatus() != EventStatus.ONGOING)) {
+            throw new BadRequestException("Registrations are only open for approved or ongoing events");
+        }
 
         Optional<Registration> existing = registrationRepository.findByEventIdAndUserId(eventId, user.getId());
         if (existing.isPresent()) {

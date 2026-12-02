@@ -54,9 +54,9 @@ public class DashboardService {
                         + eventRepository.countByStatus(EventStatus.UNDER_REVIEW))
                 .monthlyEvents(buildMonthlyEvents(null))
                 .expenseTrends(buildExpenseTrends())
-                .budgetUtilization(buildBudgetUtilization())
+                .budgetUtilization(buildBudgetUtilization(null))
                 .departmentPerformance(buildDepartmentPerformance())
-                .attendanceAnalysis(buildAttendanceAnalysis())
+                .attendanceAnalysis(buildAttendanceAnalysis(null))
                 .build();
     }
 
@@ -67,26 +67,27 @@ public class DashboardService {
         return DashboardResponse.builder()
                 .assignedEvents(eventRepository.countByOrganizerId(userId))
                 .todaysEvents(eventRepository.findAll().stream()
-                        .filter(e -> e.getOrganizer().getId().equals(userId)
+                        .filter(e -> e.getDeletedAt() == null
+                                && e.getOrganizer().getId().equals(userId)
                                 && e.getStartDate().equals(LocalDate.now()))
                         .count())
                 .pendingTasks(eventRepository.findAll().stream()
-                        .filter(e -> e.getOrganizer().getId().equals(userId))
+                        .filter(e -> e.getDeletedAt() == null && e.getOrganizer().getId().equals(userId))
                         .mapToLong(e -> eventTaskRepository.countByEventIdAndCompletedFalse(e.getId()))
                         .sum())
                 .registrations(registrationRepository.findAll().stream()
-                        .filter(r -> r.getEvent().getOrganizer().getId().equals(userId))
+                        .filter(r -> r.getEvent().getDeletedAt() == null && r.getEvent().getOrganizer().getId().equals(userId))
                         .count())
                 .totalExpenses(budgetRepository.findAll().stream()
-                        .filter(b -> b.getEvent().getOrganizer().getId().equals(userId))
+                        .filter(b -> b.getEvent().getDeletedAt() == null && b.getEvent().getOrganizer().getId().equals(userId))
                         .map(b -> b.getActualSpending())
                         .reduce(BigDecimal.ZERO, BigDecimal::add))
                 .uploadedBills(billRepository.findAll().stream()
                         .filter(b -> b.getUploadedBy() != null && b.getUploadedBy().getId().equals(userId))
                         .count())
                 .monthlyEvents(buildMonthlyEvents(userId))
-                .budgetUtilization(buildBudgetUtilization())
-                .attendanceAnalysis(buildAttendanceAnalysis())
+                .budgetUtilization(buildBudgetUtilization(userId))
+                .attendanceAnalysis(buildAttendanceAnalysis(userId))
                 .build();
     }
 
@@ -110,7 +111,7 @@ public class DashboardService {
         for (int month = 1; month <= 12; month++) {
             int finalMonth = month;
             long count = eventRepository.findAll().stream()
-                    .filter(e -> e.getStartDate() != null && e.getStartDate().getMonthValue() == finalMonth)
+                    .filter(e -> e.getDeletedAt() == null && e.getStartDate() != null && e.getStartDate().getMonthValue() == finalMonth)
                     .filter(e -> organizerId == null || e.getOrganizer().getId().equals(organizerId))
                     .count();
             Map<String, Object> item = new HashMap<>();
@@ -132,16 +133,19 @@ public class DashboardService {
         return result;
     }
 
-    private List<Map<String, Object>> buildBudgetUtilization() {
+    private List<Map<String, Object>> buildBudgetUtilization(Long organizerId) {
         List<Map<String, Object>> result = new ArrayList<>();
-        budgetRepository.findAll().forEach(b -> {
-            Map<String, Object> item = new HashMap<>();
-            item.put("event", b.getEvent().getTitle());
-            item.put("approved", b.getApprovedAmount());
-            item.put("spent", b.getActualSpending());
-            item.put("utilization", b.getUtilizationPercentage());
-            result.add(item);
-        });
+        budgetRepository.findAll().stream()
+                .filter(b -> b.getEvent().getDeletedAt() == null)
+                .filter(b -> organizerId == null || b.getEvent().getOrganizer().getId().equals(organizerId))
+                .forEach(b -> {
+                    Map<String, Object> item = new HashMap<>();
+                    item.put("event", b.getEvent().getTitle());
+                    item.put("approved", b.getApprovedAmount());
+                    item.put("spent", b.getActualSpending());
+                    item.put("utilization", b.getUtilizationPercentage());
+                    result.add(item);
+                });
         return result;
     }
 
@@ -149,7 +153,7 @@ public class DashboardService {
         List<Map<String, Object>> result = new ArrayList<>();
         departmentRepository.findAll().forEach(d -> {
             long eventCount = eventRepository.findAll().stream()
-                    .filter(e -> e.getDepartment() != null && e.getDepartment().getId().equals(d.getId()))
+                    .filter(e -> e.getDeletedAt() == null && e.getDepartment() != null && e.getDepartment().getId().equals(d.getId()))
                     .count();
             Map<String, Object> item = new HashMap<>();
             item.put("department", d.getName());
@@ -159,11 +163,12 @@ public class DashboardService {
         return result;
     }
 
-    private List<Map<String, Object>> buildAttendanceAnalysis() {
+    private List<Map<String, Object>> buildAttendanceAnalysis(Long organizerId) {
         List<Map<String, Object>> result = new ArrayList<>();
         for (int month = 1; month <= 6; month++) {
             int finalMonth = month;
             long count = attendanceRepository.findAll().stream()
+                    .filter(a -> organizerId == null || a.getEvent().getOrganizer().getId().equals(organizerId))
                     .filter(a -> a.getCheckInTime().getMonthValue() == finalMonth)
                     .count();
             Map<String, Object> item = new HashMap<>();

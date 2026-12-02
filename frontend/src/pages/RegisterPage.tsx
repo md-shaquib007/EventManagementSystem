@@ -42,7 +42,7 @@ export default function RegisterPage() {
           <h1>Create Account</h1>
           <p>Register as a student to explore events</p>
         </div>
-        <form onSubmit={handleSubmit(onSubmit)}>
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
           <div className="grid grid-2">
             <div className="form-group">
               <label>First Name</label>

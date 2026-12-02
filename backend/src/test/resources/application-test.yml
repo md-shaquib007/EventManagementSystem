@@ -15,7 +15,8 @@ spring:
     username: test
     password: test
 
-jwt:
-  secret: dGhpcy1pcy1hLXNlY3VyZS10ZXN0LWp3dC1zZWNyZXQta2V5LXRlc3QtMTIzNDU2Nzg5MA==
-  expiration-ms: 86400000
-  refresh-expiration-ms: 604800000
+ceoms:
+  jwt:
+    secret: dGhpcy1pcy1hLXNlY3VyZS10ZXN0LWp3dC1zZWNyZXQta2V5LXRlc3QtMTIzNDU2Nzg5MA==
+    access-token-expiration: 86400000
+    refresh-expiration-ms: 604800000

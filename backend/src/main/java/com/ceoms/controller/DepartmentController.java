@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -60,7 +61,14 @@ public class DepartmentController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ApiResponse<Void> delete(@PathVariable Long id) {
-        departmentRepository.deleteById(id);
+        if (!departmentRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Department not found");
+        }
+        try {
+            departmentRepository.deleteById(id);
+        } catch (DataIntegrityViolationException e) {
+            throw new com.ceoms.exception.BadRequestException("Cannot delete department while events or users reference it");
+        }
         return ApiResponse.success("Department deleted", null);
     }
 

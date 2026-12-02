@@ -1,6 +1,12 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { authApi } from '../services/api';
 import type { User } from '../types';
+import {
+  DEMO_USERS,
+  getDemoRegisteredAccounts,
+  isOfflineFallbackError,
+  saveDemoRegisteredAccount,
+} from '../utils/demoStore';
 
 interface AuthContextType {
   user: User | null;
@@ -21,10 +27,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const token = localStorage.getItem('accessToken');
+    if (token === 'mock-demo-token') {
+      try {
+        const stored = localStorage.getItem('ceoms_demo_user');
+        if (stored) {
+          setUser(JSON.parse(stored));
+        } else {
+          localStorage.removeItem('accessToken');
+        }
+      } catch {
+        localStorage.removeItem('accessToken');
+      }
+      setLoading(false);
+      return;
+    }
+
     if (token) {
       authApi.me()
         .then((res) => setUser(res.data.data))
-        .catch(() => localStorage.clear())
+        .catch(() => {
+          localStorage.removeItem('accessToken');
+          localStorage.removeItem('refreshToken');
+          localStorage.removeItem('ceoms_demo_user');
+        })
         .finally(() => setLoading(false));
     } else {
       setLoading(false);
@@ -32,45 +57,82 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (email: string, password: string) => {
+    const normalizedEmail = email.trim().toLowerCase();
     try {
-      const res = await authApi.login(email, password);
-      const { accessToken, refreshToken, user } = res.data.data;
+      const res = await authApi.login(normalizedEmail, password);
+      const { accessToken, refreshToken, user: loggedUser } = res.data.data;
       localStorage.setItem('accessToken', accessToken);
       localStorage.setItem('refreshToken', refreshToken);
-      setUser(user);
+      localStorage.removeItem('ceoms_demo_user');
+      setUser(loggedUser);
     } catch (err: any) {
-      if ((err.code === 'ERR_NETWORK' || !err.response) && email.endsWith('@ceoms.edu')) {
-        const isAdm = email.startsWith('admin');
-        const isOp = email.startsWith('operator');
-        const mockUser: User = {
-          id: 999,
-          email,
-          firstName: isAdm ? 'Admin' : isOp ? 'Operator' : 'Student',
-          lastName: 'Demo',
-          fullName: isAdm ? 'Admin Demo' : isOp ? 'Operator Demo' : 'Student Demo',
-          roles: isAdm ? ['SUPER_ADMIN'] : isOp ? ['OPERATOR'] : ['STUDENT'],
-          active: true,
-          emailVerified: true
+      if (isOfflineFallbackError(err)) {
+        const match = DEMO_USERS[normalizedEmail] || getDemoRegisteredAccounts()[normalizedEmail];
+        if (match && match.password === password) {
+          localStorage.setItem('accessToken', 'mock-demo-token');
+          localStorage.setItem('ceoms_demo_user', JSON.stringify(match.user));
+          setUser(match.user);
+          return;
+        }
+        if (match && match.password !== password) {
+          throw { response: { status: 401, data: { message: 'Invalid email or password' } } };
+        }
+        throw {
+          response: {
+            status: 401,
+            data: { message: 'Invalid credentials or offline demo mode: use a demo account or register first.' },
+          },
         };
-        localStorage.setItem('accessToken', 'mock-demo-token');
-        setUser(mockUser);
-        return;
       }
       throw err;
     }
   };
 
   const register = async (data: { email: string; password: string; firstName: string; lastName: string }) => {
-    const res = await authApi.register(data);
-    const { accessToken, refreshToken, user } = res.data.data;
-    localStorage.setItem('accessToken', accessToken);
-    localStorage.setItem('refreshToken', refreshToken);
-    setUser(user);
+    const normalizedEmail = data.email.trim().toLowerCase();
+    try {
+      const res = await authApi.register({ ...data, email: normalizedEmail });
+      const { accessToken, refreshToken, user: newUser } = res.data.data;
+      localStorage.setItem('accessToken', accessToken);
+      localStorage.setItem('refreshToken', refreshToken);
+      localStorage.removeItem('ceoms_demo_user');
+      setUser(newUser);
+    } catch (err: any) {
+      if (isOfflineFallbackError(err)) {
+        const existing = DEMO_USERS[normalizedEmail] || getDemoRegisteredAccounts()[normalizedEmail];
+        if (existing) {
+          throw { response: { status: 409, data: { message: 'An account with this email already exists' } } };
+        }
+        const mockStudent: User = {
+          id: Date.now(),
+          email: normalizedEmail,
+          firstName: data.firstName.trim(),
+          lastName: data.lastName.trim(),
+          fullName: `${data.firstName.trim()} ${data.lastName.trim()}`,
+          departmentId: 1,
+          departmentName: 'Computer Science',
+          roles: ['STUDENT'],
+          active: true,
+          emailVerified: true,
+        };
+        saveDemoRegisteredAccount(normalizedEmail, data.password, mockStudent);
+        localStorage.setItem('accessToken', 'mock-demo-token');
+        localStorage.setItem('ceoms_demo_user', JSON.stringify(mockStudent));
+        setUser(mockStudent);
+        return;
+      }
+      throw err;
+    }
   };
 
   const logout = () => {
-    authApi.logout().catch(() => {});
-    localStorage.clear();
+    const token = localStorage.getItem('accessToken');
+    if (token && token !== 'mock-demo-token') {
+      authApi.logout().catch(() => {});
+    }
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('ceoms_demo_user');
     setUser(null);
   };
 

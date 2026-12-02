@@ -14,7 +14,7 @@ export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const { register, handleSubmit, formState: { errors } } = useForm<LoginForm>();
+  const { register, handleSubmit, setValue, formState: { errors } } = useForm<LoginForm>();
 
   const onSubmit = async (data: LoginForm) => {
     setLoading(true);
@@ -31,6 +31,12 @@ export default function LoginPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const quickDemoLogin = async (email: string, password: string) => {
+    setValue('email', email);
+    setValue('password', password);
+    await onSubmit({ email, password });
   };
 
   return (
@@ -59,7 +65,18 @@ export default function LoginPage() {
           Don't have an account? <Link to="/register">Register</Link>
         </p>
         <div className="demo-credentials">
-          <p><strong>Demo Accounts:</strong></p>
+          <p><strong>Quick Demo Sign-In:</strong></p>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8, marginBottom: 8 }}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => quickDemoLogin('admin@ceoms.edu', 'Admin@123')}>
+              Admin Demo
+            </button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => quickDemoLogin('operator@ceoms.edu', 'Operator@123')}>
+              Operator Demo
+            </button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => quickDemoLogin('student@ceoms.edu', 'Student@123')}>
+              Student Demo
+            </button>
+          </div>
           <p>Admin: admin@ceoms.edu / Admin@123</p>
           <p>Operator: operator@ceoms.edu / Operator@123</p>
           <p>Student: student@ceoms.edu / Student@123</p>

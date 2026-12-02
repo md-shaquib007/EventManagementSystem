@@ -1,11 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import { API_BASE } from '../api/axios';
 import { eventApi, registrationApi } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import type { Event, EventStatus } from '../types';
-import { 
-  ArrowLeft, Clock, MapPin, Users, Award, 
-  Download, CheckCircle, AlertCircle, Building, DollarSign 
+import {
+  downloadClientSideIcs,
+  getDemoEvents,
+  getDemoRegistrations,
+  isOfflineFallbackError,
+  toggleDemoRegistration,
+} from '../utils/demoStore';
+import {
+  ArrowLeft, Clock, MapPin, Users, Award,
+  Download, CheckCircle, AlertCircle, Building, DollarSign
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -20,60 +28,55 @@ export default function EventDetailPage() {
   const navigate = useNavigate();
   const { isStudent } = useAuth();
   const [event, setEvent] = useState<Event | null>(null);
+  const [isRegistered, setIsRegistered] = useState(false);
   const [loading, setLoading] = useState(true);
   const [registering, setRegistering] = useState(false);
   const [timeLeft, setTimeLeft] = useState<{ days: number; hours: number; minutes: number; seconds: number; isPast: boolean }>({
     days: 0, hours: 0, minutes: 0, seconds: 0, isPast: false
   });
 
-  const loadEvent = () => {
+  const loadEvent = useCallback(() => {
     if (!id) return;
+    const numericId = Number(id);
     setLoading(true);
-    eventApi.get(Number(id))
+
+    if (localStorage.getItem('accessToken') === 'mock-demo-token') {
+      const found = getDemoEvents().find((e) => e.id === numericId) || null;
+      setEvent(found);
+      setIsRegistered(getDemoRegistrations().includes(numericId));
+      setLoading(false);
+      return;
+    }
+
+    eventApi.get(numericId)
       .then((res) => {
         setEvent(res.data.data);
       })
-      .catch(() => {
-        // Fallback demo event
-        setEvent({
-          id: Number(id) || 1,
-          eventCode: 'EVT-2026-001',
-          title: 'National Tech Symposium & AI Hackathon',
-          description: 'Annual flagship technology gathering featuring keynotes, competitive coding, robotics displays, and AI workshops across three stages.',
-          categoryName: 'Technical & Workshops',
-          departmentName: 'Computer Science & Engineering',
-          organizerId: 1,
-          organizerName: 'Dr. R. K. Verma',
-          venueName: 'Auditorium Hall A (Main Campus)',
-          startDate: '2026-12-15',
-          endDate: '2026-12-17',
-          startTime: '09:30',
-          endTime: '18:00',
-          capacity: 250,
-          status: 'APPROVED',
-          approvedBudget: 75000,
-          actualSpending: 32000,
-          budgetUtilization: 42,
-          registrationCount: 184,
-          createdAt: '2026-10-01T10:00:00'
-        });
+      .catch((err) => {
+        if (isOfflineFallbackError(err)) {
+          const found = getDemoEvents().find((e) => e.id === numericId) || getDemoEvents()[0] || null;
+          setEvent(found);
+          setIsRegistered(getDemoRegistrations().includes(numericId));
+        } else {
+          setEvent(null);
+        }
       })
       .finally(() => setLoading(false));
-  };
+  }, [id]);
 
   useEffect(() => {
     loadEvent();
-  }, [id]);
+  }, [loadEvent]);
 
   // Dynamic live countdown timer
   useEffect(() => {
     if (!event || !event.startDate) return;
 
     const timer = setInterval(() => {
-      const startDateTimeStr = event.startTime 
+      const startDateTimeStr = event.startTime
         ? `${event.startDate}T${event.startTime}`
         : `${event.startDate}T00:00:00`;
-      
+
       const targetTime = new Date(startDateTimeStr).getTime();
       const now = new Date().getTime();
       const diff = targetTime - now;
@@ -94,6 +97,12 @@ export default function EventDetailPage() {
 
   const handleRegister = async () => {
     if (!event) return;
+    if (localStorage.getItem('accessToken') === 'mock-demo-token') {
+      const reg = toggleDemoRegistration(event.id);
+      toast.success(reg ? 'Successfully registered for this event!' : 'Registration cancelled');
+      loadEvent();
+      return;
+    }
     setRegistering(true);
     try {
       await registrationApi.register(event.id);
@@ -108,7 +117,12 @@ export default function EventDetailPage() {
 
   const handleDownloadCalendar = () => {
     if (!event) return;
-    const downloadUrl = `/api/v1/events/${event.id}/calendar`;
+    if (localStorage.getItem('accessToken') === 'mock-demo-token') {
+      downloadClientSideIcs(event);
+      toast.success('Calendar (.ics) invite downloaded');
+      return;
+    }
+    const downloadUrl = `${API_BASE}/events/${event.id}/calendar`;
     const link = document.createElement('a');
     link.href = downloadUrl;
     link.setAttribute('download', `event-${event.id}.ics`);
@@ -152,13 +166,14 @@ export default function EventDetailPage() {
             <Download size={16} /> Add to Calendar (.ics)
           </button>
           {isStudent && ['APPROVED', 'ONGOING'].includes(event.status) && (
-            <button 
-              onClick={handleRegister} 
-              disabled={registering || seatsLeft === 0} 
+            <button
+              onClick={handleRegister}
+              disabled={registering || (!isRegistered && seatsLeft === 0)}
               className="btn btn-primary btn-sm"
               style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
             >
-              <CheckCircle size={16} /> {seatsLeft === 0 ? 'Event Full' : registering ? 'Registering...' : 'Register Now'}
+              <CheckCircle size={16} />
+              {isRegistered ? 'Cancel Registration' : seatsLeft === 0 ? 'Event Full' : registering ? 'Registering...' : 'Register Now'}
             </button>
           )}
         </div>

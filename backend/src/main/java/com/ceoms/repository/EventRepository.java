@@ -31,7 +31,7 @@ public interface EventRepository extends JpaRepository<Event, Long>, JpaSpecific
     @Query("SELECT e FROM Event e WHERE e.deletedAt IS NULL AND e.venue.id = :venueId " +
            "AND e.status NOT IN ('REJECTED', 'ARCHIVED') " +
            "AND (:excludeId IS NULL OR e.id != :excludeId) " +
-           "AND e.startDate <= :endDate AND e.endDate >= :startDate")
+           "AND e.startDate <= :endDate AND COALESCE(e.endDate, e.startDate) >= :startDate")
     List<Event> findVenueConflicts(@Param("venueId") Long venueId,
                                   @Param("startDate") LocalDate startDate,
                                   @Param("endDate") LocalDate endDate,

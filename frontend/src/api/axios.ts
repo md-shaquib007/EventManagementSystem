@@ -10,7 +10,7 @@ const getApiBase = () => {
   return 'http://localhost:8080/api/v1';
 };
 
-const API_BASE = getApiBase();
+export const API_BASE = getApiBase();
 
 const api = axios.create({
   baseURL: API_BASE,
@@ -77,11 +77,8 @@ api.interceptors.response.use(
           processQueue(refreshErr, null);
           localStorage.removeItem('accessToken');
           localStorage.removeItem('refreshToken');
-          if (
-            window.location.pathname.startsWith('/admin') ||
-            window.location.pathname.startsWith('/dashboard') ||
-            window.location.pathname.startsWith('/profile')
-          ) {
+          localStorage.removeItem('ceoms_demo_user');
+          if (!['/login', '/register'].includes(window.location.pathname)) {
             window.location.href = '/login';
           }
           return Promise.reject(refreshErr);

@@ -69,7 +69,11 @@ public class EventService {
                     .anyMatch(r -> r.getName() == RoleType.SUPER_ADMIN);
             if (isOperator && !isAdmin) {
                 finalSpec = finalSpec.and(EventSpecification.hasOrganizer(currentUser.getId()));
+            } else if (!isAdmin) {
+                finalSpec = finalSpec.and(EventSpecification.hasPublicStatus());
             }
+        } else {
+            finalSpec = finalSpec.and(EventSpecification.hasPublicStatus());
         }
 
         Page<EventResponse> page = eventRepository.findAll(finalSpec, pageable).map(eventMapper::toResponse);
@@ -78,11 +82,24 @@ public class EventService {
 
     @Transactional(readOnly = true)
     public EventResponse getById(Long id) {
-        return eventMapper.toResponse(findEvent(id));
+        Event event = findEvent(id);
+        if (event.getDeletedAt() != null) {
+            throw new ResourceNotFoundException("Event not found: " + id);
+        }
+        boolean isPublic = event.getStatus() == EventStatus.APPROVED
+                || event.getStatus() == EventStatus.ONGOING
+                || event.getStatus() == EventStatus.COMPLETED;
+        if (!isPublic) {
+            validateEventOwnership(event);
+        }
+        return eventMapper.toResponse(event);
     }
 
     @Transactional
     public EventResponse create(EventRequest request) {
+        if (request.getStartDate() != null && request.getEndDate() != null && request.getEndDate().isBefore(request.getStartDate())) {
+            throw new BadRequestException("End date cannot be earlier than start date");
+        }
         if (request.getVenueId() != null && request.getStartDate() != null) {
             checkVenueAvailability(request.getVenueId(), request.getStartDate(), request.getEndDate() != null ? request.getEndDate() : request.getStartDate(), null);
         }
@@ -140,6 +157,9 @@ public class EventService {
     @Transactional
     public EventResponse approve(Long id, ApprovalRequest request) {
         Event event = findEvent(id);
+        if (event.getStatus() != EventStatus.SUBMITTED && event.getStatus() != EventStatus.UNDER_REVIEW) {
+            throw new BadRequestException("Only submitted or under-review events can be approved");
+        }
         event.setStatus(EventStatus.APPROVED);
         String comment = (request != null && request.getComment() != null) ? request.getComment() : null;
         event.setApprovalComment(comment);
@@ -159,6 +179,9 @@ public class EventService {
     @Transactional
     public EventResponse reject(Long id, ApprovalRequest request) {
         Event event = findEvent(id);
+        if (event.getStatus() != EventStatus.SUBMITTED && event.getStatus() != EventStatus.UNDER_REVIEW) {
+            throw new BadRequestException("Only submitted or under-review events can be rejected");
+        }
         event.setStatus(EventStatus.REJECTED);
         String comment = (request != null && request.getComment() != null) ? request.getComment() : "No comment provided";
         event.setApprovalComment(comment);
@@ -173,6 +196,7 @@ public class EventService {
     @Transactional
     public EventResponse startEvent(Long id) {
         Event event = findEvent(id);
+        validateEventOwnership(event);
         if (event.getStatus() != EventStatus.APPROVED) {
             throw new BadRequestException("Only approved events can be started");
         }
@@ -186,6 +210,9 @@ public class EventService {
     public EventResponse completeEvent(Long id) {
         Event event = findEvent(id);
         validateEventOwnership(event);
+        if (event.getStatus() != EventStatus.ONGOING && event.getStatus() != EventStatus.APPROVED) {
+            throw new BadRequestException("Only approved or ongoing events can be marked completed");
+        }
         event.setStatus(EventStatus.COMPLETED);
         eventRepository.save(event);
         notificationService.send(event.getOrganizer(), "Event Completed",
@@ -208,7 +235,11 @@ public class EventService {
     @Transactional
     public EventResponse restore(Long id) {
         Event event = findEvent(id);
-        event.setStatus(EventStatus.COMPLETED);
+        if (event.getStatus() != EventStatus.ARCHIVED) {
+            throw new BadRequestException("Only archived events can be restored");
+        }
+        event.setStatus(event.getBudget() != null && Boolean.TRUE.equals(event.getBudget().getApproved())
+                ? EventStatus.APPROVED : EventStatus.DRAFT);
         event.setDeletedAt(null);
         eventRepository.save(event);
         auditService.log(securityUtils.getCurrentUser(), "EVENT_RESTORED", "Event", id, null, null);
@@ -268,15 +299,25 @@ public class EventService {
                 "VERSION:2.0\r\n" +
                 "PRODID:-//CEOMS//College Event Operations//EN\r\n" +
                 "BEGIN:VEVENT\r\n" +
-                "UID:" + event.getEventCode() + "@ceoms.college.edu\r\n" +
-                "SUMMARY:" + event.getTitle() + "\r\n" +
-                "DESCRIPTION:" + (event.getDescription() != null ? event.getDescription().replace("\n", " ") : "") + "\r\n" +
-                "LOCATION:" + venueName + "\r\n" +
+                "UID:" + escapeIcs(event.getEventCode()) + "@ceoms.college.edu\r\n" +
+                "SUMMARY:" + escapeIcs(event.getTitle()) + "\r\n" +
+                "DESCRIPTION:" + escapeIcs(event.getDescription()) + "\r\n" +
+                "LOCATION:" + escapeIcs(venueName) + "\r\n" +
                 "DTSTART:" + startDt + "\r\n" +
                 "DTEND:" + endDt + "\r\n" +
                 "STATUS:CONFIRMED\r\n" +
                 "END:VEVENT\r\n" +
                 "END:VCALENDAR\r\n";
+    }
+
+    private String escapeIcs(String value) {
+        if (value == null) return "";
+        return value.replace("\\", "\\\\")
+                .replace("\r\n", "\\n")
+                .replace("\n", "\\n")
+                .replace("\r", "")
+                .replace(",", "\\,")
+                .replace(";", "\\;");
     }
 
     private Event mapRequestToEvent(Event event, EventRequest request) {

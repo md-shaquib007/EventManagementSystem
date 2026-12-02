@@ -44,9 +44,11 @@ public class EventController {
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "startDate") String sortBy,
             @RequestParam(defaultValue = "desc") String sortDir) {
-        Sort sort = sortDir.equalsIgnoreCase("asc") ? Sort.by(sortBy).ascending() : Sort.by(sortBy).descending();
+        String safeSortBy = java.util.Set.of("startDate", "endDate", "createdAt", "title", "capacity", "status")
+                .contains(sortBy) ? sortBy : "startDate";
+        Sort sort = sortDir.equalsIgnoreCase("asc") ? Sort.by(safeSortBy).ascending() : Sort.by(safeSortBy).descending();
         return ApiResponse.success(eventService.getAll(status, departmentId, categoryId, search, from, to,
-                PageRequest.of(page, size, sort)));
+                PageRequest.of(Math.max(0, page), Math.min(Math.max(1, size), 100), sort)));
     }
 
     @GetMapping("/{id}")
