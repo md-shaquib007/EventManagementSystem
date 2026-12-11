@@ -1,7 +1,7 @@
-# Copy to db.properties for local use, or set neonDbUrl or dbUrl in the deployment environment.
+# Copy to db.properties for local use, or set dbUrl / neonDbUrl in environment variables.
+# Both jdbc:postgresql://... and Neon postgresql://user:pass@host/db?... URIs are supported.
 # Never commit real production credentials.
-neonDbUrl=postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require
-dbUrl=jdbc:postgresql://localhost:5432/ceoms
+dbUrl=postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require
 dbUsername=postgres
 dbPassword=your_password
 uploadDir=./uploads
