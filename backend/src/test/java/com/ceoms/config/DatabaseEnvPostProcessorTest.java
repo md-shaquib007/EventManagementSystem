@@ -33,6 +33,18 @@ class DatabaseEnvPostProcessorTest {
     }
 
     @Test
+    @DisplayName("Reads uppercase JWT_SECRET from db.properties into ceoms.jwt.secret")
+    void testUppercaseJwtSecretInDbProperties() {
+        MockEnvironment env = new MockEnvironment();
+        Properties props = new Properties();
+        props.setProperty("JWT_SECRET", "custom-test-secret-at-least-thirty-two-chars-long");
+
+        Map<String, Object> resolved = DatabaseEnvPostProcessor.resolveDatabaseProperties(env, props);
+
+        assertEquals("custom-test-secret-at-least-thirty-two-chars-long", resolved.get("ceoms.jwt.secret"));
+    }
+
+    @Test
     @DisplayName("Skips override when test profile is active")
     void testSkipsInTestProfile() {
         MockEnvironment env = new MockEnvironment();

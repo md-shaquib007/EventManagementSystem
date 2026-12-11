@@ -61,9 +61,12 @@ public class DatabaseEnvPostProcessor implements EnvironmentPostProcessor {
                 environment.getProperty("jdbcUrl"),
                 environment.getProperty("NEON_DB_URL"),
                 environment.getProperty("neonDbUrl"),
+                fileProps.getProperty("DB_URL"),
                 fileProps.getProperty("dbUrl"),
                 fileProps.getProperty("db.url"),
-                fileProps.getProperty("neonDbUrl")
+                fileProps.getProperty("NEON_DB_URL"),
+                fileProps.getProperty("neonDbUrl"),
+                fileProps.getProperty("JDBC_URL")
         );
 
         String explicitEnvUser = firstRealValue(
@@ -77,11 +80,15 @@ public class DatabaseEnvPostProcessor implements EnvironmentPostProcessor {
 
         String propUser = firstRealValue(
                 environment.getProperty("dbUsername"),
+                fileProps.getProperty("DB_USERNAME"),
+                fileProps.getProperty("DB_USER"),
                 fileProps.getProperty("dbUsername"),
                 fileProps.getProperty("db.username")
         );
         String propPass = firstRealValue(
                 environment.getProperty("dbPassword"),
+                fileProps.getProperty("DB_PASSWORD"),
+                fileProps.getProperty("DB_PASS"),
                 fileProps.getProperty("dbPassword"),
                 fileProps.getProperty("db.password")
         );
@@ -124,6 +131,7 @@ public class DatabaseEnvPostProcessor implements EnvironmentPostProcessor {
         String jwtSecret = firstRealValue(
                 environment.getProperty("JWT_SECRET"),
                 environment.getProperty("jwtSecret"),
+                fileProps.getProperty("JWT_SECRET"),
                 fileProps.getProperty("jwtSecret")
         );
         if (jwtSecret != null) {
@@ -133,6 +141,7 @@ public class DatabaseEnvPostProcessor implements EnvironmentPostProcessor {
         String uploadDir = firstRealValue(
                 environment.getProperty("UPLOAD_DIR"),
                 environment.getProperty("uploadDir"),
+                fileProps.getProperty("UPLOAD_DIR"),
                 fileProps.getProperty("uploadDir")
         );
         if (uploadDir != null) {
