@@ -84,6 +84,7 @@ export function BillsExpensesPage() {
   const [vendorName, setVendorName] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('Catering');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'>('ALL');
 
   const handleBillAction = async (id: number, status: 'APPROVED' | 'REJECTED') => {
     if (localStorage.getItem('accessToken') !== 'mock-demo-token') {
@@ -123,9 +124,24 @@ export function BillsExpensesPage() {
     toast.success('Vendor bill submitted for approval');
   };
 
+  const visibleBills = statusFilter === 'ALL' ? bills : bills.filter((b) => b.status === statusFilter);
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <h1 className="page-title">Bills &amp; Expenses</h1>
+      <div className="page-header" style={{ marginBottom: 0 }}>
+        <h1 className="page-title">Bills &amp; Expenses</h1>
+        <select
+          aria-label="Filter bills by status"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+          style={{ width: 'auto', minWidth: 160 }}
+        >
+          <option value="ALL">All Statuses</option>
+          <option value="PENDING">Pending</option>
+          <option value="APPROVED">Approved</option>
+          <option value="REJECTED">Rejected</option>
+        </select>
+      </div>
       <form onSubmit={handleSubmitExpense} className="card" style={{ padding: 20, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
         <input value={vendorName} onChange={(e) => setVendorName(e.target.value)} placeholder="Vendor Name *" required style={{ padding: 10, borderRadius: 6, border: '1px solid var(--border)', background: 'var(--bg-secondary)', color: 'inherit' }} />
         <input type="number" min={1} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount (₹) *" required style={{ padding: 10, borderRadius: 6, border: '1px solid var(--border)', background: 'var(--bg-secondary)', color: 'inherit' }} />
@@ -150,7 +166,7 @@ export function BillsExpensesPage() {
             </tr>
           </thead>
           <tbody>
-            {bills.map((b) => (
+            {visibleBills.map((b) => (
               <tr key={b.id} style={{ borderBottom: '1px solid var(--border)' }}>
                 <td style={{ padding: 12 }}>{b.billNumber}</td>
                 <td style={{ padding: 12 }}>{b.eventTitle}</td>
@@ -225,16 +241,33 @@ export function AttendancePage() {
 }
 
 export function MediaGalleryPage() {
+  const [tagFilter, setTagFilter] = useState('ALL');
   const gallery = [
     { id: 1, title: 'Main Auditorium Tech Keynote', event: 'Annual Tech Fest 2026', tag: 'Keynote' },
     { id: 2, title: '24-Hour Hackathon Arena', event: 'Annual Tech Fest 2026', tag: 'Hackathon' },
     { id: 3, title: 'Amphitheatre Live Acoustic Night', event: 'Inter-College Cultural Fiesta', tag: 'Cultural' },
   ];
+  const tags = ['ALL', 'Keynote', 'Hackathon', 'Cultural'];
+  const visibleGallery = tagFilter === 'ALL' ? gallery : gallery.filter((g) => g.tag === tagFilter);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: 10 }}><Image size={24} /> Media Gallery</h1>
+      <div className="page-header" style={{ marginBottom: 0 }}>
+        <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: 10 }}><Image size={24} /> Media Gallery</h1>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {tags.map((t) => (
+            <button
+              key={t}
+              type="button"
+              className={`btn btn-sm ${tagFilter === t ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setTagFilter(t)}
+            >
+              {t === 'ALL' ? 'All Tags' : t}
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="events-grid">
-        {gallery.map((g) => (
+        {visibleGallery.map((g) => (
           <div key={g.id} className="card" style={{ padding: 20 }}>
             <div style={{ height: 140, borderRadius: 8, background: 'linear-gradient(135deg, #4f46e5, #06b6d4)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700, marginBottom: 12 }}>
               {g.tag}
@@ -322,6 +355,10 @@ export function UsersPage() {
     setUsers((prev) => prev.map((u) => u.id === id ? { ...u, active: !u.active } : u));
     toast.success('User status updated');
   };
+  const changeRole = (id: number, role: 'SUPER_ADMIN' | 'OPERATOR' | 'STUDENT') => {
+    setUsers((prev) => prev.map((u) => u.id === id ? { ...u, roles: [role] } : u));
+    toast.success(`Role updated to ${role}`);
+  };
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: 10 }}><Users size={24} /> User Management</h1>
@@ -341,7 +378,18 @@ export function UsersPage() {
               <tr key={u.id} style={{ borderBottom: '1px solid var(--border)' }}>
                 <td style={{ padding: 10 }}>{u.fullName}</td>
                 <td style={{ padding: 10 }}>{u.email}</td>
-                <td style={{ padding: 10 }}>{u.roles.join(', ')}</td>
+                <td style={{ padding: 10 }}>
+                  <select
+                    aria-label={`Role for ${u.fullName}`}
+                    value={u.roles[0] || 'STUDENT'}
+                    onChange={(e) => changeRole(u.id, e.target.value as 'SUPER_ADMIN' | 'OPERATOR' | 'STUDENT')}
+                    style={{ width: 'auto', minWidth: 140, padding: '6px 10px' }}
+                  >
+                    <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                    <option value="OPERATOR">OPERATOR</option>
+                    <option value="STUDENT">STUDENT</option>
+                  </select>
+                </td>
                 <td style={{ padding: 10 }}><span className={`badge ${u.active ? 'badge-approved' : 'badge-rejected'}`}>{u.active ? 'ACTIVE' : 'INACTIVE'}</span></td>
                 <td style={{ padding: 10 }}>
                   <button type="button" className="btn btn-secondary btn-sm" onClick={() => toggleActive(u.id)}>
@@ -368,12 +416,24 @@ export function NotificationsPage() {
     }
     setItems((prev) => prev.map((n) => n.id === id ? { ...n, read: true } : n));
   };
+  const markAllRead = async () => {
+    if (localStorage.getItem('accessToken') !== 'mock-demo-token') {
+      await api.put('/notifications/read-all').catch(() => {});
+    }
+    setItems((prev) => prev.map((n) => ({ ...n, read: true })));
+    toast.success('All notifications marked read');
+  };
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: 10 }}><Bell size={24} /> Notifications</h1>
+      <div className="page-header" style={{ marginBottom: 0 }}>
+        <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: 10 }}><Bell size={24} /> Notifications</h1>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={markAllRead} disabled={items.every((n) => n.read)}>
+          Mark All Read
+        </button>
+      </div>
       <div className="card" style={{ padding: 20 }}>
         {items.map((n) => (
-          <div key={n.id} style={{ padding: '12px 0', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+          <div key={n.id} style={{ padding: '12px 0', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
             <div>
               <strong>{n.title}</strong>
               <p style={{ color: 'var(--text-secondary)', marginTop: 4 }}>{n.message}</p>
@@ -393,20 +453,42 @@ export function NotificationsPage() {
 export function SettingsPage() {
   const { user } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const [displayName, setDisplayName] = useState(user?.fullName || '');
+  const [phone, setPhone] = useState(user?.phone || '');
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!displayName.trim()) {
+      toast.error('Display name cannot be empty');
+      return;
+    }
+    if (localStorage.getItem('accessToken') === 'mock-demo-token' && user) {
+      const updated = { ...user, fullName: displayName.trim(), phone: phone.trim() };
+      localStorage.setItem('ceoms_demo_user', JSON.stringify(updated));
+    }
+    toast.success('Profile preferences saved');
+  };
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 680 }}>
       <h1 className="page-title" style={{ display: 'flex', alignItems: 'center', gap: 10 }}><Settings size={24} /> Profile &amp; Settings</h1>
-      <div className="card" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div><strong>Name:</strong> {user?.fullName}</div>
+      <form onSubmit={handleSaveProfile} className="card" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div>
+          <label style={{ display: 'block', fontWeight: 600, marginBottom: 6 }}>Full Name</label>
+          <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} required />
+        </div>
+        <div>
+          <label style={{ display: 'block', fontWeight: 600, marginBottom: 6 }}>Phone</label>
+          <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Contact phone" />
+        </div>
         <div><strong>Email:</strong> {user?.email}</div>
         <div><strong>Role(s):</strong> {user?.roles.join(', ')}</div>
         <div><strong>Department:</strong> {user?.departmentName || 'Computer Science'}</div>
-        <div style={{ marginTop: 12 }}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 8 }}>
+          <button type="submit" className="btn btn-primary">Save Profile</button>
           <button type="button" className="btn btn-secondary" onClick={toggleTheme}>
             Switch to {theme === 'dark' ? 'Light' : 'Dark'} Mode
           </button>
         </div>
-      </div>
+      </form>
     </div>
   );
 }

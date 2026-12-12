@@ -49,6 +49,8 @@
 
 .main-content {
   flex: 1;
+  min-width: 0;
+  max-width: 100%;
   margin-left: var(--sidebar-width);
   display: flex;
   flex-direction: column;
@@ -86,6 +88,8 @@
   .sidebar { transform: translateX(-100%); }
   .sidebar.open { transform: translateX(0); }
   .main-content { margin-left: 0; }
+  .topbar { padding: 12px 16px; }
+  .topbar-right { gap: 8px; flex-wrap: wrap; }
   .menu-toggle { display: block; }
   .sidebar-overlay {
     display: block;

@@ -159,13 +159,15 @@ export default function EventsPage() {
                   <span>{event.registrationCount}/{event.capacity} registered</span>
                 </div>
                 {event.approvedBudget != null && event.approvedBudget > 0 && (
-                  <div className="budget-bar">
-                    <div className="budget-fill" style={{
-                      width: `${Math.min(event.budgetUtilization || 0, 100)}%`,
-                      background: (event.budgetUtilization || 0) > 90 ? 'var(--danger)' : 'var(--accent)'
-                    }} />
+                  <div className="budget-section">
+                    <div className="budget-bar">
+                      <div className="budget-fill" style={{
+                        width: `${Math.min(event.budgetUtilization || 0, 100)}%`,
+                        background: (event.budgetUtilization || 0) > 90 ? 'var(--danger)' : 'var(--accent)'
+                      }} />
+                    </div>
                     <span className="budget-label">
-                      Budget: ₹{event.actualSpending?.toLocaleString()} / ₹{event.approvedBudget?.toLocaleString()}
+                      Budget: ₹{(event.actualSpending ?? 0).toLocaleString()} / ₹{event.approvedBudget.toLocaleString()}
                     </span>
                   </div>
                 )}

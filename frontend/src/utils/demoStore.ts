@@ -2,7 +2,7 @@ import type { Department, Event, EventCategory, User, Venue } from '../types';
 
 export function isOfflineFallbackError(err: any): boolean {
   if (!err) return false;
-  if (err.code === 'ERR_NETWORK' || !err.response) return true;
+  if (err.code === 'ERR_NETWORK' || err.code === 'ECONNABORTED' || !err.response) return true;
   const status = err.response?.status;
   return status === 404 || status === 405 || status >= 500;
 }

@@ -161,7 +161,7 @@ export default function EventDetailPage() {
         <button onClick={() => navigate('/events')} className="btn btn-secondary btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <ArrowLeft size={16} /> Back to Events
         </button>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button onClick={handleDownloadCalendar} className="btn btn-secondary btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <Download size={16} /> Add to Calendar (.ics)
           </button>
@@ -180,11 +180,11 @@ export default function EventDetailPage() {
       </div>
 
       {/* Main Event Card */}
-      <div className="card" style={{ padding: 28 }}>
+      <div className="card" style={{ padding: 20, minWidth: 0 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
-          <div>
+          <div style={{ minWidth: 0 }}>
             <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>{event.eventCode}</span>
-            <h1 style={{ fontSize: '1.8rem', margin: '6px 0 12px 0' }}>{event.title}</h1>
+            <h1 style={{ fontSize: 'clamp(1.35rem, 4vw, 1.8rem)', margin: '6px 0 12px 0', overflowWrap: 'anywhere' }}>{event.title}</h1>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
               <span className={`badge ${statusColors[event.status]}`}>{event.status}</span>
               {event.categoryName && (
@@ -220,7 +220,7 @@ export default function EventDetailPage() {
           </div>
 
           {!timeLeft.isPast && (
-            <div style={{ display: 'flex', gap: 12 }}>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <div style={{ textAlign: 'center', minWidth: 50, padding: '6px 10px', background: 'var(--bg-card)', borderRadius: 6, border: '1px solid var(--border)' }}>
                 <span style={{ fontSize: '1.2rem', fontWeight: 700, display: 'block' }}>{timeLeft.days}</span>
                 <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Days</span>
@@ -251,7 +251,7 @@ export default function EventDetailPage() {
 
         {/* Capacity & Progress Bar */}
         <div style={{ marginTop: 24, padding: 16, borderRadius: 8, border: '1px solid var(--border)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: '0.9rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: '0.9rem', flexWrap: 'wrap', gap: 6 }}>
             <span style={{ fontWeight: 600 }}>Seat Capacity & Registration</span>
             <span style={{ color: seatsLeft === 0 ? 'var(--danger)' : 'var(--text-secondary)' }}>
               {event.registrationCount} / {event.capacity} registered ({seatsLeft} seats left)
@@ -271,7 +271,7 @@ export default function EventDetailPage() {
         <div style={{
           marginTop: 24,
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
           gap: 16
         }}>
           <div style={{ padding: 14, borderRadius: 8, background: 'var(--bg-secondary)', display: 'flex', gap: 12, alignItems: 'center' }}>
@@ -311,7 +311,7 @@ export default function EventDetailPage() {
 
         {/* Objectives & Requirements */}
         {(event.objectives || event.requirements) && (
-          <div style={{ marginTop: 24, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16 }}>
+          <div style={{ marginTop: 24, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 16 }}>
             {event.objectives && (
               <div style={{ padding: 16, borderRadius: 8, border: '1px solid var(--border)' }}>
                 <h4 style={{ fontSize: '0.95rem', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
