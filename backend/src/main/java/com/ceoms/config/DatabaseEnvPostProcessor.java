@@ -56,6 +56,7 @@ public class DatabaseEnvPostProcessor implements EnvironmentPostProcessor {
         String rawUrl = firstRealValue(
                 environment.getProperty("SPRING_DATASOURCE_URL"),
                 environment.getProperty("DB_URL"),
+                environment.getProperty("DATABASE_URL"),
                 environment.getProperty("dbUrl"),
                 environment.getProperty("JDBC_URL"),
                 environment.getProperty("jdbcUrl"),

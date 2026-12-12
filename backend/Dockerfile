@@ -11,4 +11,4 @@ WORKDIR /app
 COPY --from=build /app/target/ceoms-backend-1.0.0.jar app.jar
 RUN mkdir -p /app/uploads
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["sh", "-c", "exec java -Dserver.port=${PORT:-8080} -jar app.jar"]

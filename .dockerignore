@@ -1,0 +1,9 @@
+.git
+.github
+docs
+frontend
+backend/target
+backend/src/main/resources/db.properties
+src/main/resources/db.properties
+uploads
+*.log
