@@ -58,7 +58,7 @@ class SecurityAndOperationsIntegrationTest {
                 "email", email,
                 "password", "Test@1234"
         ));
-        MvcResult result = mockMvc.perform(post("/auth/register")
+        MvcResult result = mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isOk())
@@ -86,11 +86,11 @@ class SecurityAndOperationsIntegrationTest {
                 .read(false)
                 .build());
 
-        mockMvc.perform(put("/notifications/" + n.getId() + "/read")
+        mockMvc.perform(put("/api/v1/notifications/" + n.getId() + "/read")
                         .header("Authorization", "Bearer " + tokenB))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(put("/notifications/" + n.getId() + "/read")
+        mockMvc.perform(put("/api/v1/notifications/" + n.getId() + "/read")
                         .header("Authorization", "Bearer " + tokenA))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
@@ -130,12 +130,12 @@ class SecurityAndOperationsIntegrationTest {
                 .status(EventStatus.APPROVED)
                 .build());
 
-        mockMvc.perform(get("/events?sortBy=nonExistentField"))
+        mockMvc.perform(get("/api/v1/events?sortBy=nonExistentField"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Public Approved Event")))
                 .andExpect(content().string(not(containsString("Secret Draft Event"))));
 
-        mockMvc.perform(get("/events/" + draft.getId()))
+        mockMvc.perform(get("/api/v1/events/" + draft.getId()))
                 .andExpect(status().is4xxClientError());
 
         String ics = eventService.generateIcsCalendar(approved.getId());
@@ -148,12 +148,12 @@ class SecurityAndOperationsIntegrationTest {
     void operationsEndpointsSerializeCleanlyWithOpenInViewFalse() throws Exception {
         String studentToken = registerAndGetToken("ops.student@ceoms.edu", "Ops", "Student");
 
-        mockMvc.perform(get("/registrations/my")
+        mockMvc.perform(get("/api/v1/registrations/my")
                         .header("Authorization", "Bearer " + studentToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
-        mockMvc.perform(get("/attendance/my")
+        mockMvc.perform(get("/api/v1/attendance/my")
                         .header("Authorization", "Bearer " + studentToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));

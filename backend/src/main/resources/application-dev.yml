@@ -4,7 +4,7 @@ spring:
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD:postgres}
   jpa:
-    show-sql: true
+    show-sql: ${JPA_SHOW_SQL:false}
   mail:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}

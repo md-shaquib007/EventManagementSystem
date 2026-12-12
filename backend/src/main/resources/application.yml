@@ -21,8 +21,6 @@ spring:
 
 server:
   port: ${serverPort:${SERVER_PORT:${PORT:8080}}}
-  servlet:
-    context-path: /api/v1
 
 ceoms:
   jwt:
