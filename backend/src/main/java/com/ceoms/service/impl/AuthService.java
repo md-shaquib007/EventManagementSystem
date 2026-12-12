@@ -139,6 +139,7 @@ public class AuthService {
         auditService.log(user, "PASSWORD_RESET", "User", user.getId(), null, null);
     }
 
+    @Transactional(readOnly = true)
     public UserResponse getCurrentUser(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));

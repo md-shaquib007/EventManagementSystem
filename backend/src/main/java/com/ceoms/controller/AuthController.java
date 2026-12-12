@@ -72,6 +72,9 @@ public class AuthController {
     @GetMapping("/me")
     @Operation(summary = "Get current user profile")
     public ApiResponse<UserResponse> me(@AuthenticationPrincipal UserDetails userDetails) {
+        if (userDetails == null) {
+            throw new com.ceoms.exception.UnauthorizedException("Authentication required");
+        }
         return ApiResponse.success(authService.getCurrentUser(userDetails.getUsername()));
     }
 }
